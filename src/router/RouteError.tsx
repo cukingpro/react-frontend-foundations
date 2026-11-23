@@ -5,6 +5,7 @@ import {
 } from 'react-router-dom';
 import { Button } from '../components/ui/Button';
 import { NotFoundPage } from '../pages/NotFoundPage';
+import { ForbiddenPage } from '../pages/ForbiddenPage';
 import { ApiError } from '../services/dashboardApi';
 
 export function RouteError() {
@@ -15,14 +16,13 @@ export function RouteError() {
       ? error.status
       : undefined;
   if (status === 404) return <NotFoundPage />;
+  if (status === 403) return <ForbiddenPage />;
   const title =
-    status === 403
-      ? '403 · Không có quyền'
-      : status === 500
-        ? '500 · Máy chủ gặp lỗi'
-        : status === 401
-          ? '401 · Cần đăng nhập'
-          : 'Không thể mở trang';
+    status === 500
+      ? '500 · Máy chủ gặp lỗi'
+      : status === 401
+        ? '401 · Cần đăng nhập'
+        : 'Không thể mở trang';
   return (
     <section>
       <h1>{title}</h1>

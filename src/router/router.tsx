@@ -2,6 +2,7 @@ import { lazy } from 'react';
 import { createBrowserRouter, Outlet } from 'react-router-dom';
 import { RequireAuth } from '../auth/RequireAuth';
 import { requireSession, withSession } from '../auth/requireSession';
+import { requirePermission } from '../auth/requirePermission';
 import { LoginPage } from '../pages/LoginPage';
 import { CourseDashboardPage } from '../pages/CourseDashboardPage';
 import { LandingPage } from '../pages/LandingPage';
@@ -16,7 +17,10 @@ import {
   courseListLoader,
   courseLoader,
   shouldRevalidateCourseList,
+  toRouteError,
 } from '../features/dashboard/courseRoutes';
+import { adminUsersOptions } from '../features/dashboard/adminApi';
+import { queryClient } from '../services/queryClient';
 
 const Details = lazy(() => import('../pages/CourseDetailPage'));
 const Edit = lazy(() => import('../pages/EditCoursePage'));
@@ -64,7 +68,13 @@ export const router = createBrowserRouter([
               {
                 path: paths.newCourse,
                 element: <New />,
-                loader: withSession(() => null),
+                loader: async (args) => {
+                  requirePermission(
+                    await requireSession(args),
+                    'course:create',
+                  );
+                  return null;
+                },
                 action: withSession(courseAction),
               },
               {
@@ -76,16 +86,34 @@ export const router = createBrowserRouter([
               {
                 path: paths.editPattern,
                 element: <Edit />,
-                loader: withSession(courseLoader),
+                loader: async (args) => {
+                  const user = await requireSession(args);
+                  const course = await courseLoader(args);
+                  requirePermission(user, 'course:update', course);
+                  return course;
+                },
                 action: withSession(courseAction),
+              },
+              {
+                path: '*',
+                element: <NotFoundPage />,
+                loader: withSession(() => null),
               },
             ],
           },
           {
             path: paths.admin,
             element: <Admin />,
+            errorElement: <RouteError />,
             loader: async (args) => {
-              await requireSession(args);
+              requirePermission(await requireSession(args), 'user:manage');
+              try {
+                await queryClient.ensureQueryData(
+                  adminUsersOptions(args.request.signal),
+                );
+              } catch (error) {
+                toRouteError(error);
+              }
               return null;
             },
           },

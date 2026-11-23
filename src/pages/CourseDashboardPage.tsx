@@ -7,6 +7,8 @@ import {
   useLocation,
 } from 'react-router-dom';
 import { Button } from '../components/ui/Button';
+import { Can } from '../auth/Can';
+import { useCan } from '../auth/useCan';
 import {
   courseListOptions,
   type DashboardCourse,
@@ -18,6 +20,7 @@ import {
   type CourseFilters,
 } from '../features/dashboard/filters';
 import { TableSearch } from '../features/dashboard/TableSearch';
+import { PublishedDeleteHint } from '../features/dashboard/PublishedDeleteHint';
 import { paths } from '../router/paths';
 
 function CourseRow({
@@ -28,6 +31,7 @@ function CourseRow({
   listSearch: string;
 }) {
   const fetcher = useFetcher();
+  const mayPublish = useCan('course:publish', course);
   const intent = fetcher.formData?.get('intent');
   if (intent === 'delete-row') return null;
   const status =
@@ -53,22 +57,34 @@ function CourseRow({
           action={paths.course(course.id)}
           className="row wrap"
         >
-          <Button
-            type="submit"
-            name="intent"
-            value={status === 'published' ? 'unpublish' : 'publish'}
-            disabled={fetcher.state !== 'idle'}
+          {mayPublish && (
+            <Button
+              type="submit"
+              name="intent"
+              value={status === 'published' ? 'unpublish' : 'publish'}
+              disabled={fetcher.state !== 'idle'}
+            >
+              {status === 'published' ? 'Hủy xuất bản' : 'Xuất bản'}
+            </Button>
+          )}
+          <Can
+            permission="course:delete"
+            resource={{ ...course, status }}
+            fallback={
+              mayPublish && status === 'published' ? (
+                <PublishedDeleteHint />
+              ) : null
+            }
           >
-            {status === 'published' ? 'Hủy xuất bản' : 'Xuất bản'}
-          </Button>
-          <Button
-            type="submit"
-            name="intent"
-            value="delete-row"
-            disabled={fetcher.state !== 'idle'}
-          >
-            Xóa
-          </Button>
+            <Button
+              type="submit"
+              name="intent"
+              value="delete-row"
+              disabled={fetcher.state !== 'idle'}
+            >
+              Xóa
+            </Button>
+          </Can>
         </fetcher.Form>
       </td>
     </tr>
@@ -136,7 +152,9 @@ export function CourseDashboardPage() {
     <section>
       <div className="page-heading">
         <h1>Thư viện khóa học</h1>
-        <Link to={paths.newCourse}>Thêm khóa học</Link>
+        <Can permission="course:create">
+          <Link to={paths.newCourse}>Thêm khóa học</Link>
+        </Can>
       </div>
       <div className="row wrap table-filters">
         <TableSearch query={filters.q} onSearch={setSearch} />

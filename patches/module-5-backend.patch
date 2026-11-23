@@ -1,0 +1,28 @@
+diff --git a/src/permissions.js b/src/permissions.js
+--- a/src/permissions.js
++++ b/src/permissions.js
+@@ -16,8 +16,7 @@
+ export function can(user, permission, course) {
+   if (!permissionsFor(user).includes(permission)) return false;
++  if (permission === "course:delete" && course?.status === "published") return false;
+   if (!course || user.role === "admin") return true;
+   if (!permission.startsWith("course:") || permission === "course:create") return true;
+-  if (!isOwner(user, course)) return false;
+-  if (permission === "course:delete") return course.status !== "published";
+-  return true;
++  return isOwner(user, course);
+ }
+diff --git a/test/api.test.js b/test/api.test.js
+--- a/test/api.test.js
++++ b/test/api.test.js
+@@ -213,6 +213,10 @@ describe("courses: mutations and authorization", () => {
+     const blocked = await t1.del(`/courses/${course.id}`);
+     assert.equal(blocked.status, 403);
+     assert.equal(blocked.body.error.code, "COURSE_PUBLISHED");
++    const admin = await login("admin@demo.com");
++    const blockedAdmin = await admin.del(`/courses/${course.id}`);
++    assert.equal(blockedAdmin.status, 403);
++    assert.equal(blockedAdmin.body.error.code, "COURSE_PUBLISHED");
+     assert.equal((await t1.post(`/courses/${course.id}/unpublish`)).body.status, "draft");
+     assert.equal((await t1.del(`/courses/${course.id}`)).status, 204);
+     assert.equal((await t1.get(`/courses/${course.id}`)).status, 404);

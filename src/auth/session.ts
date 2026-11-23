@@ -4,10 +4,11 @@ import {
   rawApiRequest,
   resetApiSession,
   wireSessionExpiry,
+  wireForbidden,
 } from '../services/dashboardApi';
 import { queryClient } from '../services/queryClient';
-
-export type Role = 'admin' | 'instructor' | 'student';
+import { setToast } from '../components/ui/toastStore';
+import type { Role } from './permissions';
 export interface User {
   id: string;
   email: string;
@@ -61,10 +62,37 @@ export function restoreSession() {
 
 function clearSession(message?: string) {
   revision += 1;
+  checkingUser = undefined;
   resetApiSession();
   queryClient.clear();
+  setToast(null);
   setState({ status: 'unauthenticated', message });
 }
+
+let checkingUser: Promise<void> | undefined;
+
+export function refreshUser() {
+  if (state.status !== 'authenticated') return Promise.resolve();
+  if (checkingUser) return checkingUser;
+  const current = revision;
+  const previous = state.user;
+  const pending = apiRequest<{ user: User }>('/me')
+    .then(({ user }) => {
+      if (revision !== current) return;
+      const changed = previous.role !== user.role || previous.id !== user.id;
+      if (changed) {
+        void queryClient.resetQueries();
+      }
+      setState({ status: 'authenticated', user });
+    })
+    .finally(() => {
+      if (checkingUser === pending) checkingUser = undefined;
+    });
+  checkingUser = pending;
+  return pending;
+}
+
+wireForbidden(refreshUser);
 
 function broadcastLogout() {
   try {

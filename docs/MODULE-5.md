@@ -3,10 +3,15 @@
 ## Run locally
 
 Use the [assignment's mock API](https://github.com/vunt286/reactjs-learning-backend-api).
-In a separate directory, clone the backend and run `npm ci` and `npm start`.
-Allow the frontend's exact origin in the backend:
+In a separate directory, clone the backend. Apply the included patch (it
+targets backend commit `0cae1e3`) so the published-course deletion rule also
+applies to admins. Replace the patch path with the absolute path in this repo:
 
 ```sh
+git checkout 0cae1e3
+git apply /path/to/React/patches/module-5-backend.patch
+npm ci
+npm test
 CORS_ORIGINS=http://127.0.0.1:5173,http://127.0.0.1:4173 npm start
 ```
 
@@ -31,3 +36,28 @@ user. In production, use HTTPS with Secure cookies, same-site deployment
 where possible, explicit CSRF protections and a restrictive CSP. Use a
 durable session store with server-side rotation/revocation and disable demo
 accounts/debug routes.
+
+## Authorization verification
+
+Frontend guards hide unavailable controls and display 403/404 pages without
+redirecting. The API independently authorizes every request.
+
+With the patched backend running, run:
+
+```sh
+E2E_REAL_API=1 npm run test:e2e
+```
+
+The backend-authorization proof test temporarily substitutes an instructor
+role in the browser's first `/me` response to make the frontend create check
+pass, while the backend session still belongs to `student@demo.com`. The
+actual create action returns `403 FORBIDDEN`, the UI shows a notification,
+the next real `/me` restores the student role, and the session stays signed
+in. No bypass is included in the application.
+
+The same test also passed in a local run with the actual frontend
+`course:create` check temporarily disabled and the `/me` response unmodified.
+The frontend check was restored before committing.
+
+The backend patch's regression test checks that even an admin gets
+`403 COURSE_PUBLISHED` when deleting a published course.

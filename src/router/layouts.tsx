@@ -1,7 +1,9 @@
 import { Suspense, useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useNavigate, useNavigation } from 'react-router-dom';
 import { useAuth } from '../auth/authContext';
+import { Can } from '../auth/Can';
 import { Button } from '../components/ui/Button';
+import { Toast } from '../components/ui/Toast';
 import { Footer } from '../components/common/Footer';
 import { paths } from './paths';
 
@@ -35,7 +37,9 @@ export function AppLayout({ children }: { children?: ReactNode }) {
               Trang chủ
             </NavLink>
             <NavLink to={paths.courses}>Khóa học</NavLink>
-            <NavLink to={paths.admin}>Quản trị</NavLink>
+            <Can permission="user:manage">
+              <NavLink to={paths.admin}>Quản trị</NavLink>
+            </Can>
             {state.status === 'authenticated' ? (
               <Button
                 variant="secondary"
@@ -60,6 +64,7 @@ export function AppLayout({ children }: { children?: ReactNode }) {
             {children ?? <Outlet />}
           </Suspense>
         </main>
+        <Toast />
         <Footer />
       </div>
     </>

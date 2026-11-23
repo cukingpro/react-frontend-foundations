@@ -6,6 +6,7 @@ import {
 } from 'react-router-dom';
 import { ApiError } from '../../services/dashboardApi';
 import { queryClient } from '../../services/queryClient';
+import { setToast } from '../../components/ui/toastStore';
 import { isCourseId, paths } from '../../router/paths';
 import {
   courseKeys,
@@ -125,6 +126,12 @@ export async function courseAction({
         throw new Response(null, { status: 400 });
     }
   } catch (error) {
+    if (error instanceof ApiError && error.status === 403) {
+      setToast(
+        'Máy chủ từ chối thao tác: bạn không có quyền hoặc khóa học đang được xuất bản.',
+      );
+      return null;
+    }
     if (error instanceof ApiError && error.status === 422)
       return { fieldErrors: error.fieldErrors, message: error.message };
     toRouteError(error);

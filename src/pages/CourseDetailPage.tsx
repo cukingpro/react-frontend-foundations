@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { Form, Link, useLocation, useParams } from 'react-router-dom';
 import { Button } from '../components/ui/Button';
+import { Can } from '../auth/Can';
+import { PublishedDeleteHint } from '../features/dashboard/PublishedDeleteHint';
 import { courseOptions } from '../features/dashboard/coursesApi';
 import { isCourseId, paths } from '../router/paths';
 import { NotFoundPage } from './NotFoundPage';
@@ -26,12 +28,26 @@ function CourseDetails({ id }: { id: string }) {
         <Link to={{ pathname: paths.courses, search: listSearch }}>
           Về danh sách khóa học
         </Link>
-        <Link to={paths.editCourse(id)}>Chỉnh sửa</Link>
-        <Form method="post">
-          <Button type="submit" name="intent" value="delete">
-            Xóa khóa học
-          </Button>
-        </Form>
+        <Can permission="course:update" resource={course}>
+          <Link to={paths.editCourse(id)}>Chỉnh sửa</Link>
+        </Can>
+        <Can
+          permission="course:delete"
+          resource={course}
+          fallback={
+            course.status === 'published' ? (
+              <Can permission="course:publish" resource={course}>
+                <PublishedDeleteHint />
+              </Can>
+            ) : null
+          }
+        >
+          <Form method="post">
+            <Button type="submit" name="intent" value="delete">
+              Xóa khóa học
+            </Button>
+          </Form>
+        </Can>
       </div>
     </section>
   );

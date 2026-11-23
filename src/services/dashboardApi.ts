@@ -41,9 +41,14 @@ let refreshVersion = 0;
 let refreshPromise: Promise<boolean> | undefined;
 let loggingOut = false;
 let handleExpiry: () => void = () => {};
+let handleForbidden: () => Promise<void> = () => Promise.resolve();
 
 export function wireSessionExpiry(handler: () => void) {
   handleExpiry = handler;
+}
+
+export function wireForbidden(handler: () => Promise<void>) {
+  handleForbidden = handler;
 }
 
 export function resetApiSession() {
@@ -83,6 +88,21 @@ export async function apiRequest<T>(
   path: string,
   options: RequestInit = {},
   notifyExpiry = true,
+): Promise<T> {
+  try {
+    return await requestWithSession<T>(path, options, notifyExpiry);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 403 && path !== '/me') {
+      await handleForbidden().catch(() => {});
+    }
+    throw error;
+  }
+}
+
+async function requestWithSession<T>(
+  path: string,
+  options: RequestInit,
+  notifyExpiry: boolean,
 ): Promise<T> {
   const version = sessionVersion;
   const refreshAtStart = refreshVersion;
