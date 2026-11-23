@@ -5,9 +5,6 @@ import { requireSession, withSession } from '../auth/requireSession';
 import { requirePermission } from '../auth/requirePermission';
 import { LoginPage } from '../pages/LoginPage';
 import { CourseDashboardPage } from '../pages/CourseDashboardPage';
-import { LandingPage } from '../pages/LandingPage';
-import { PracticePage } from '../pages/PracticePage';
-import { ProfilePage } from '../pages/ProfilePage';
 import { NotFoundPage } from '../pages/NotFoundPage';
 import { AppLayout, AuthLayout } from './layouts';
 import { paths } from './paths';
@@ -26,6 +23,7 @@ const Details = lazy(() => import('../pages/CourseDetailPage'));
 const Edit = lazy(() => import('../pages/EditCoursePage'));
 const New = lazy(() => import('../pages/NewCoursePage'));
 const Admin = lazy(() => import('../pages/AdminPage'));
+const Home = lazy(() => import('../pages/HomePage'));
 
 export const router = createBrowserRouter([
   {
@@ -35,22 +33,18 @@ export const router = createBrowserRouter([
   },
   {
     element: <AppLayout />,
+    hydrateFallbackElement: (
+      <AppLayout>
+        <p role="status">Đang tải trang…</p>
+      </AppLayout>
+    ),
     errorElement: (
       <AppLayout>
         <RouteError />
       </AppLayout>
     ),
     children: [
-      {
-        path: paths.home,
-        element: (
-          <>
-            <LandingPage />
-            <PracticePage />
-            <ProfilePage />
-          </>
-        ),
-      },
+      { path: paths.home, element: <Home /> },
       {
         element: <RequireAuth />,
         children: [

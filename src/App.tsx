@@ -8,10 +8,7 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <RouterProvider
-          router={router}
-          fallbackElement={<p role="status">Đang tải trang…</p>}
-        />
+        <RouterProvider router={router} />
       </AuthProvider>
     </QueryClientProvider>
   );
