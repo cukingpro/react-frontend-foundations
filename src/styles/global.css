@@ -901,3 +901,24 @@
 .auth-layout {
   padding: 2rem;
 }
+
+.route-progress {
+  display: block;
+  height: 0.25rem;
+  width: 100%;
+}
+
+.dashboard-table {
+  overflow-x: auto;
+}
+
+.course-editor,
+.course-editor label {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.course-editor {
+  gap: 1rem;
+  max-width: 32rem;
+}

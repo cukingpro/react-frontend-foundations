@@ -7,6 +7,12 @@ import { ProfilePage } from '../pages/ProfilePage';
 import { NotFoundPage } from '../pages/NotFoundPage';
 import { AppLayout, AuthLayout } from './layouts';
 import { paths } from './paths';
+import { RouteError } from './RouteError';
+import {
+  courseAction,
+  courseListLoader,
+  courseLoader,
+} from '../features/dashboard/courseRoutes';
 
 const Details = lazy(() => import('../pages/CourseDetailPage'));
 const Edit = lazy(() => import('../pages/EditCoursePage'));
@@ -16,10 +22,16 @@ const Admin = lazy(() => import('../pages/AdminPage'));
 export const router = createBrowserRouter([
   {
     element: <AuthLayout />,
+    errorElement: <RouteError />,
     children: [{ path: paths.login, element: <h1>Đăng nhập</h1> }],
   },
   {
     element: <AppLayout />,
+    errorElement: (
+      <AppLayout>
+        <RouteError />
+      </AppLayout>
+    ),
     children: [
       {
         path: paths.home,
@@ -34,11 +46,26 @@ export const router = createBrowserRouter([
       {
         path: paths.courses,
         element: <Outlet />,
+        errorElement: <RouteError />,
         children: [
-          { index: true, element: <CourseDashboardPage /> },
-          { path: paths.newCourse, element: <New /> },
-          { path: paths.coursePattern, element: <Details /> },
-          { path: paths.editPattern, element: <Edit /> },
+          {
+            index: true,
+            element: <CourseDashboardPage />,
+            loader: courseListLoader,
+          },
+          { path: paths.newCourse, element: <New />, action: courseAction },
+          {
+            path: paths.coursePattern,
+            element: <Details />,
+            loader: courseLoader,
+            action: courseAction,
+          },
+          {
+            path: paths.editPattern,
+            element: <Edit />,
+            loader: courseLoader,
+            action: courseAction,
+          },
         ],
       },
       { path: paths.admin, element: <Admin /> },

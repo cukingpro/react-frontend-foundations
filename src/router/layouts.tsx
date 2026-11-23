@@ -1,9 +1,10 @@
-import { Suspense } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { Suspense, type ReactNode } from 'react';
+import { NavLink, Outlet, useNavigation } from 'react-router-dom';
 import { Footer } from '../components/common/Footer';
 import { paths } from './paths';
 
-export function AppLayout() {
+export function AppLayout({ children }: { children?: ReactNode }) {
+  const navigation = useNavigation();
   return (
     <>
       <a className="skip-link" href="#main">
@@ -21,9 +22,12 @@ export function AppLayout() {
             <NavLink to={paths.login}>Đăng nhập</NavLink>
           </nav>
         </header>
+        {navigation.state !== 'idle' && (
+          <progress className="route-progress" aria-label="Đang tải trang" />
+        )}
         <main id="main" tabIndex={-1}>
           <Suspense fallback={<p role="status">Đang tải trang…</p>}>
-            <Outlet />
+            {children ?? <Outlet />}
           </Suspense>
         </main>
         <Footer />
