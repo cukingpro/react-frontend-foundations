@@ -1,5 +1,8 @@
 import { lazy } from 'react';
 import { createBrowserRouter, Outlet } from 'react-router-dom';
+import { RequireAuth } from '../auth/RequireAuth';
+import { requireSession, withSession } from '../auth/requireSession';
+import { LoginPage } from '../pages/LoginPage';
 import { CourseDashboardPage } from '../pages/CourseDashboardPage';
 import { LandingPage } from '../pages/LandingPage';
 import { PracticePage } from '../pages/PracticePage';
@@ -24,7 +27,7 @@ export const router = createBrowserRouter([
   {
     element: <AuthLayout />,
     errorElement: <RouteError />,
-    children: [{ path: paths.login, element: <h1>Đăng nhập</h1> }],
+    children: [{ path: paths.login, element: <LoginPage /> }],
   },
   {
     element: <AppLayout />,
@@ -45,32 +48,49 @@ export const router = createBrowserRouter([
         ),
       },
       {
-        path: paths.courses,
-        element: <Outlet />,
-        errorElement: <RouteError />,
+        element: <RequireAuth />,
         children: [
           {
-            index: true,
-            element: <CourseDashboardPage />,
-            loader: courseListLoader,
-            shouldRevalidate: shouldRevalidateCourseList,
+            path: paths.courses,
+            element: <Outlet />,
+            errorElement: <RouteError />,
+            children: [
+              {
+                index: true,
+                element: <CourseDashboardPage />,
+                loader: withSession(courseListLoader),
+                shouldRevalidate: shouldRevalidateCourseList,
+              },
+              {
+                path: paths.newCourse,
+                element: <New />,
+                loader: withSession(() => null),
+                action: withSession(courseAction),
+              },
+              {
+                path: paths.coursePattern,
+                element: <Details />,
+                loader: withSession(courseLoader),
+                action: withSession(courseAction),
+              },
+              {
+                path: paths.editPattern,
+                element: <Edit />,
+                loader: withSession(courseLoader),
+                action: withSession(courseAction),
+              },
+            ],
           },
-          { path: paths.newCourse, element: <New />, action: courseAction },
           {
-            path: paths.coursePattern,
-            element: <Details />,
-            loader: courseLoader,
-            action: courseAction,
-          },
-          {
-            path: paths.editPattern,
-            element: <Edit />,
-            loader: courseLoader,
-            action: courseAction,
+            path: paths.admin,
+            element: <Admin />,
+            loader: async (args) => {
+              await requireSession(args);
+              return null;
+            },
           },
         ],
       },
-      { path: paths.admin, element: <Admin /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

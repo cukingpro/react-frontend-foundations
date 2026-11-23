@@ -15,6 +15,18 @@ const firstCourse = {
 };
 
 test.beforeEach(async ({ page }) => {
+  await page.route('**/dashboard-api/me', (route) =>
+    route.fulfill({
+      json: {
+        user: {
+          id: 'u1',
+          email: 'admin@demo.com',
+          name: 'Demo Admin',
+          role: 'admin',
+        },
+      },
+    }),
+  );
   let courses = [
     firstCourse,
     { ...firstCourse, id: '2', title: 'TypeScript Workshop' },

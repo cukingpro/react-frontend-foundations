@@ -12,7 +12,7 @@ export class ApiError extends Error {
   }
 }
 
-export async function apiRequest<T>(
+export async function rawApiRequest<T>(
   path: string,
   options: RequestInit = {},
 ): Promise<T> {
@@ -34,4 +34,85 @@ export async function apiRequest<T>(
     );
   }
   return response.status === 204 ? (undefined as T) : response.json();
+}
+
+let sessionVersion = 0;
+let refreshVersion = 0;
+let refreshPromise: Promise<boolean> | undefined;
+let loggingOut = false;
+let handleExpiry: () => void = () => {};
+
+export function wireSessionExpiry(handler: () => void) {
+  handleExpiry = handler;
+}
+
+export function resetApiSession() {
+  sessionVersion += 1;
+  refreshPromise = undefined;
+}
+
+export async function endApiSession() {
+  loggingOut = true;
+  try {
+    // Let a rotating refresh cookie settle before asking the server to revoke it.
+    await refreshPromise;
+    await rawApiRequest<void>('/auth/logout', { method: 'POST' });
+  } finally {
+    loggingOut = false;
+  }
+}
+
+function refreshSession(version: number) {
+  if (!refreshPromise) {
+    const pending = rawApiRequest('/auth/refresh', { method: 'POST' })
+      .then(() => {
+        if (version !== sessionVersion) return false;
+        refreshVersion += 1;
+        return true;
+      })
+      .catch(() => false)
+      .finally(() => {
+        if (refreshPromise === pending) refreshPromise = undefined;
+      });
+    refreshPromise = pending;
+  }
+  return refreshPromise;
+}
+
+export async function apiRequest<T>(
+  path: string,
+  options: RequestInit = {},
+  notifyExpiry = true,
+): Promise<T> {
+  const version = sessionVersion;
+  const refreshAtStart = refreshVersion;
+  const assertCurrent = () => {
+    options.signal?.throwIfAborted();
+    if (version !== sessionVersion)
+      throw new DOMException('Session changed', 'AbortError');
+  };
+  try {
+    const result = await rawApiRequest<T>(path, options);
+    assertCurrent();
+    return result;
+  } catch (error) {
+    assertCurrent();
+    if (!(error instanceof ApiError) || error.status !== 401 || loggingOut)
+      throw error;
+    if (refreshAtStart !== refreshVersion || (await refreshSession(version))) {
+      assertCurrent();
+      try {
+        const result = await rawApiRequest<T>(path, options);
+        assertCurrent();
+        return result;
+      } catch (retryError) {
+        assertCurrent();
+        if (!(retryError instanceof ApiError) || retryError.status !== 401)
+          throw retryError;
+      }
+    }
+    assertCurrent();
+    if (notifyExpiry) handleExpiry();
+    throw error;
+  }
 }
