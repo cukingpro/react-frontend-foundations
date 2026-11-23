@@ -876,3 +876,28 @@
     grid-column: 1 / -1;
   }
 }
+.routed-workspace {
+  max-width: 80rem;
+  margin-inline: auto;
+  min-height: 100vh;
+}
+
+.route-header,
+.route-nav {
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.route-nav {
+  display: flex;
+}
+
+.route-nav a.active {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.auth-layout {
+  padding: 2rem;
+}

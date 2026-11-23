@@ -1,4 +1,6 @@
 import { useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { paths } from '../router/paths';
 import { Button } from '../components/ui/Button';
 import { StatePanel } from '../components/ui/StatePanel';
 import { CourseForm } from '../features/courses/components/CourseForm';
@@ -44,6 +46,7 @@ export function CourseDashboardPage() {
           </p>
         </div>
         <div ref={addButton}>
+          <Link to={paths.newCourse}>Trang thêm khóa học</Link>
           <Button
             disabled={state.status !== 'success'}
             aria-expanded={adding}
@@ -56,6 +59,7 @@ export function CourseDashboardPage() {
           </Button>
         </div>
       </div>
+      <Link to={paths.course('1')}>Mở chi tiết khóa học mẫu</Link>
       <div className="stats-grid" aria-label="Tổng quan khóa học">
         <article className="stat">
           <span>Tổng khóa học</span>

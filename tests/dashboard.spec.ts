@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test';
+import { paths } from '../src/router/paths';
 
 test('selection, child status updates, derived filters and selection reset', async ({
   page,
 }) => {
-  await page.goto('/');
+  await page.goto(paths.courses);
   await expect(
     page.getByRole('heading', { name: 'Chưa chọn khóa học' }),
   ).toBeVisible();
@@ -51,7 +52,7 @@ test('selection, child status updates, derived filters and selection reset', asy
 test('negative counts, create first course and reset controlled form', async ({
   page,
 }) => {
-  await page.goto('/');
+  await page.goto(paths.courses);
   await expect(page.locator('.course-card')).toHaveCount(6);
   await page
     .getByText('Phòng kiểm thử dữ liệu · loading / error / empty')
@@ -91,7 +92,7 @@ test('search, combined filters, empty results and validated course creation', as
 }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto('/');
+  await page.goto(paths.courses);
   await expect(page.locator('.course-card')).toHaveCount(6);
   await page.getByLabel('Tìm kiếm', { exact: true }).fill('Linh');
   await page
@@ -132,7 +133,7 @@ test('search, combined filters, empty results and validated course creation', as
 test('loading, error, retry, empty and real JSON fetch states', async ({
   page,
 }) => {
-  await page.goto('/');
+  await page.goto(paths.courses);
   await expect(
     page.getByRole('heading', { name: 'Đang tải khóa học…' }),
   ).toBeVisible();
@@ -169,7 +170,7 @@ test('loading, error, retry, empty and real JSON fetch states', async ({
 test('latest source wins when a stale request completes later', async ({
   page,
 }) => {
-  await page.goto('/');
+  await page.goto(paths.courses);
   await expect(page.locator('.course-card')).toHaveCount(6);
   await page
     .getByText('Phòng kiểm thử dữ liệu · loading / error / empty')
@@ -251,4 +252,24 @@ test('responsive layout, semantic landmarks, keyboard and contact form', async (
       ),
     ).toBe(true);
   }
+});
+
+test('nested routes, lazy pages and invalid IDs use the shared layout', async ({
+  page,
+}) => {
+  await page.goto(paths.home);
+  await page
+    .getByRole('navigation')
+    .getByRole('link', { name: 'Khóa học' })
+    .click();
+  await expect(
+    page.getByRole('navigation').getByRole('link', { name: 'Khóa học' }),
+  ).toHaveAttribute('aria-current', 'page');
+  await page.getByRole('link', { name: 'Trang thêm khóa học' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Thêm khóa học' }),
+  ).toBeVisible();
+  await page.goto(paths.editCourse('invalid'));
+  await expect(page.getByRole('heading', { name: /404/ })).toBeVisible();
+  await expect(page.getByRole('navigation')).toBeVisible();
 });
