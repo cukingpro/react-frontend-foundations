@@ -912,6 +912,14 @@
   overflow-x: auto;
 }
 
+.dashboard-table[data-pending='true'] {
+  opacity: 0.55;
+}
+
+.table-filters {
+  margin-block: 1rem;
+}
+
 .course-editor,
 .course-editor label {
   display: grid;

@@ -2,6 +2,7 @@ import {
   redirect,
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
+  type ShouldRevalidateFunction,
 } from 'react-router-dom';
 import { ApiError } from '../../services/dashboardApi';
 import { queryClient } from '../../services/queryClient';
@@ -15,6 +16,7 @@ import {
   saveCourse,
   setPublished,
 } from './coursesApi';
+import { parseFilters } from './filters';
 
 export function toRouteError(error: unknown): never {
   if (error instanceof ApiError)
@@ -29,12 +31,31 @@ function requireId(id: string | undefined) {
 
 export async function courseListLoader({ request }: LoaderFunctionArgs) {
   try {
-    await queryClient.ensureQueryData(courseListOptions(request.signal));
+    const filters = parseFilters(new URL(request.url).searchParams);
+    await queryClient.ensureQueryData(
+      courseListOptions(filters, request.signal),
+    );
     return null;
   } catch (error) {
     toRouteError(error);
   }
 }
+
+// Once the table is mounted, let Query keep its previous rows during URL changes.
+export const shouldRevalidateCourseList: ShouldRevalidateFunction = ({
+  currentUrl,
+  nextUrl,
+  formMethod,
+  defaultShouldRevalidate,
+}) => {
+  if (
+    (!formMethod || formMethod.toUpperCase() === 'GET') &&
+    currentUrl.pathname === nextUrl.pathname &&
+    currentUrl.search !== nextUrl.search
+  )
+    return false;
+  return defaultShouldRevalidate;
+};
 
 export async function courseLoader({ params, request }: LoaderFunctionArgs) {
   const id = requireId(params.courseId);

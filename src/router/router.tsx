@@ -12,6 +12,7 @@ import {
   courseAction,
   courseListLoader,
   courseLoader,
+  shouldRevalidateCourseList,
 } from '../features/dashboard/courseRoutes';
 
 const Details = lazy(() => import('../pages/CourseDetailPage'));
@@ -52,6 +53,7 @@ export const router = createBrowserRouter([
             index: true,
             element: <CourseDashboardPage />,
             loader: courseListLoader,
+            shouldRevalidate: shouldRevalidateCourseList,
           },
           { path: paths.newCourse, element: <New />, action: courseAction },
           {

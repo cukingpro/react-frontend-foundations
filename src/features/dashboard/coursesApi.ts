@@ -1,8 +1,9 @@
-import { queryOptions } from '@tanstack/react-query';
+import { keepPreviousData, queryOptions } from '@tanstack/react-query';
 import { z } from 'zod';
 import { apiRequest } from '../../services/dashboardApi';
 
-export const courseStatuses = ['draft', 'published', 'archived'] as const;
+import { courseStatuses } from './courseStatuses';
+import { serializeFilters, type CourseFilters } from './filters';
 
 export const courseSchema = z
   .object({
@@ -52,13 +53,22 @@ export const courseKeys = {
   detail: (id: string) => ['dashboard-courses', 'detail', id] as const,
 };
 
-export const courseListOptions = (request?: AbortSignal) =>
+export const courseListOptions = (
+  filters: CourseFilters,
+  request?: AbortSignal,
+) =>
   queryOptions({
-    queryKey: courseKeys.lists,
-    queryFn: ({ signal }) =>
-      apiRequest<CoursePage>(coursesEndpoint, {
-        signal: withSignal(signal, request),
-      }),
+    queryKey: [...courseKeys.lists, filters],
+    placeholderData: keepPreviousData,
+    queryFn: ({ signal }) => {
+      const search = serializeFilters(filters).toString();
+      return apiRequest<CoursePage>(
+        search ? `${coursesEndpoint}?${search}` : coursesEndpoint,
+        {
+          signal: withSignal(signal, request),
+        },
+      );
+    },
   });
 
 export const courseOptions = (id: string, request?: AbortSignal) =>

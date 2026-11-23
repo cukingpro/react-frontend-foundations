@@ -1,6 +1,7 @@
 import { Form, useActionData, useNavigation } from 'react-router-dom';
 import { Button } from '../../components/ui/Button';
-import { courseStatuses, type DashboardCourse } from './coursesApi';
+import type { DashboardCourse } from './coursesApi';
+import { courseStatuses } from './courseStatuses';
 import type { CourseActionResult } from './courseRoutes';
 
 export function DashboardCourseForm({ course }: { course?: DashboardCourse }) {

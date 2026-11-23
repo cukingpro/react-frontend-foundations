@@ -26,13 +26,24 @@ test.beforeEach(async ({ page }) => {
     const method = route.request().method();
     const current = courses.find((course) => course.id === id);
     if (method === 'GET' && !id) {
+      const search = new URL(route.request().url()).searchParams;
+      const q = search.get('q')?.toLowerCase() ?? '';
+      const status = search.get('status') ?? 'all';
+      const items = courses.filter(
+        (course) =>
+          course.title.toLowerCase().includes(q) &&
+          (status === 'all' || status === course.status),
+      );
+      const paginated = search.has('page') || search.has('sort');
+      const page = Number(search.get('page') ?? 1);
+      const pageSize = paginated ? 1 : 10;
       return route.fulfill({
         json: {
-          items: courses,
-          page: 1,
-          pageSize: 10,
-          totalPages: 1,
-          total: courses.length,
+          items: items.slice((page - 1) * pageSize, page * pageSize),
+          page,
+          pageSize,
+          totalPages: Math.max(1, Math.ceil(items.length / pageSize)),
+          total: items.length,
         },
       });
     }
@@ -63,6 +74,37 @@ test.beforeEach(async ({ page }) => {
     }
     return route.fulfill({ json: current });
   });
+});
+
+test('URL filters handle Back, details, and clamping', async ({ page }) => {
+  await page.goto(`${paths.courses}?q=React&ref=demo`);
+  await expect(
+    page.getByRole('link', { name: 'React Fundamentals' }),
+  ).toBeVisible();
+  await page.getByRole('link', { name: 'React Fundamentals' }).click();
+  await page.getByRole('link', { name: 'Về danh sách khóa học' }).click();
+  await expect(page).toHaveURL(`${paths.courses}?q=React&ref=demo`);
+  await page.getByLabel('Trạng thái').selectOption('draft');
+  await expect(page).toHaveURL(/status=draft/);
+  await page.getByRole('searchbox').fill('TypeScript');
+  await expect(page).toHaveURL(/q=TypeScript/);
+  await expect(page.getByRole('searchbox')).toBeFocused();
+  await expect(
+    page.getByRole('link', { name: 'TypeScript Workshop' }),
+  ).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('searchbox')).toHaveValue('React');
+  expect(new URL(page.url()).searchParams.get('ref')).toBe('demo');
+  await page.goto(`${paths.courses}?sort=price&page=999`);
+  await expect(page).toHaveURL(/page=2/);
+  await expect(page.getByRole('link', { name: 'Trang 2' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await page.getByRole('link', { name: 'Trang 1' }).click();
+  await expect(
+    page.getByRole('link', { name: 'React Fundamentals' }),
+  ).toBeVisible();
 });
 
 test('nested routes and missing IDs keep the shared navigation', async ({

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Form, Link, useParams } from 'react-router-dom';
+import { Form, Link, useLocation, useParams } from 'react-router-dom';
 import { Button } from '../components/ui/Button';
 import { courseOptions } from '../features/dashboard/coursesApi';
 import { isCourseId, paths } from '../router/paths';
@@ -7,6 +7,11 @@ import { NotFoundPage } from './NotFoundPage';
 
 function CourseDetails({ id }: { id: string }) {
   const query = useQuery(courseOptions(id));
+  const state: { listSearch?: unknown } | null = useLocation().state;
+  const listSearch =
+    typeof state?.listSearch === 'string' && state.listSearch.startsWith('?')
+      ? state.listSearch
+      : '';
   if (query.error) throw query.error;
   const course = query.data;
   if (!course) return <p role="status">Đang tải khóa học…</p>;
@@ -18,7 +23,9 @@ function CourseDetails({ id }: { id: string }) {
         {course.instructorName} · {course.status} · {course.price}
       </p>
       <div className="row wrap">
-        <Link to={paths.courses}>Về danh sách khóa học</Link>
+        <Link to={{ pathname: paths.courses, search: listSearch }}>
+          Về danh sách khóa học
+        </Link>
         <Link to={paths.editCourse(id)}>Chỉnh sửa</Link>
         <Form method="post">
           <Button type="submit" name="intent" value="delete">
