@@ -10,6 +10,30 @@ Màn hình được chọn là **Flight Status** trên trang chủ [Singapore Ai
 - **Edit** `/flights/[id]/edit`: form được prefill dữ liệu hiện tại.
 - **Login/Logout** `/login`: 3 role admin / operations / viewer với session cookie httpOnly.
 
+## Screenshots
+
+### Đăng nhập & chọn role demo
+
+![Trang đăng nhập Flight Status với các tài khoản demo theo role](docs/screenshots/login.png)
+
+### Danh sách chuyến bay (list screen)
+
+![Flight status board với summary theo trạng thái, bộ lọc URL, bảng chuyến bay và phân trang](docs/screenshots/flights-list.png)
+
+### Chi tiết chuyến bay & live status
+
+![Chi tiết chuyến bay SQ 185 với live status polling, status workflow và quyền theo role](docs/screenshots/flight-detail.png)
+
+### Form tạo / sửa chuyến bay
+
+![Form tạo chuyến bay với các field text, select, date, time, number, checkbox và textarea](docs/screenshots/flight-form.png)
+
+### Giao diện mobile
+
+<img src="docs/screenshots/flights-mobile.png" alt="Giao diện Flight Status trên mobile với thanh điều hướng và các thẻ summary responsive" width="390" />
+
+Ảnh được chụp từ production build bằng `scripts/capture-screenshots.mjs`. Có thể chụp lại khi mock API và app đang chạy ở cổng 3100: `SCREENSHOT_BASE_URL=http://127.0.0.1:3100 node scripts/capture-screenshots.mjs`.
+
 ## Chạy nhanh
 
 Yêu cầu **Node.js >= 22.12** và npm.
